@@ -109,6 +109,12 @@ SG_SCOPE_TEXT = ("Please note that the above search is conducted on the database
                  "should any identical or confusingly similar marks have been inadvertently missed out during "
                  "the search.")
 
+COMPANY_LINES = {
+    "MY": ["Quality Oracle Sdn Bhd"],
+    "SG": ["QUALITY ORACLE PTE. LTD. (201828924Z)", "10, Anson Road", "#10-11 International Plaza",
+           "Singapore (079903)", "Tel: +65 8040 5869"],
+}
+
 COUNTRY_TEXT = {
     "MY": {"name": "Malaysia", "footnote": FOOTNOTE, "part1_intro": PART1_INTRO, "part1_close": PART1_CLOSE,
            "search_para": SEARCH_PARA, "opinion_close": OPINION_CLOSE, "scope_text": SCOPE_TEXT},
@@ -154,7 +160,7 @@ class ReportData:
     subject_image: bytes | None = None
     signatory: str = "TAN SIN SU"
     signature_png: bytes | None = None
-    company_name: str = "Quality Oracle Sdn Bhd"
+    company_lines: list[str] | None = None  # None -> COMPANY_LINES[country] (signature block)
     country: str = "MY"  # "MY" or "SG"
 
 
@@ -598,8 +604,9 @@ class Builder:
         self._new_p(line=1.15, keep_next=True)
         p = self._new_p(line=1.15, keep_next=True)
         self._run(p, "Yours sincerely,")
-        p = self._new_p(line=1.15, keep_next=True)
-        self._run(p, self.d.company_name, bold=True)
+        for i, line in enumerate(self.d.company_lines or COMPANY_LINES[self.d.country]):
+            p = self._new_p(line=1.15, keep_next=True)
+            self._run(p, line, bold=(i == 0))
         p = self._new_p(line=1.15, keep_next=True)
         sig = self.d.signature_png if self.d.signature_png is not None else default_signature()
         if sig:
