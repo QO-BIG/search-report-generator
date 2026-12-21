@@ -115,7 +115,12 @@ def parse_prior_marks_sg(pdf_bytes: bytes) -> ParseResult:
 
     starts = [(i, m.group(1)) for i, lines in enumerate(pages) for m in map(_START_RE.match, lines) if m]
     if not starts:
-        raise ParseError("No 'Trade Mark No.' found – this does not look like an IPOS Prior Marks PDF.")
+        page_dates = [d for lines in pages for l in lines if (d := _printed_date(l))]
+        if not page_dates:
+            raise ParseError("No 'Trade Mark No.' found – this does not look like an IPOS Prior Marks PDF.")
+        # a genuine IPOS printout (it has the browser print timestamp) with no prior marks for this search
+        return ParseResult(records=[], search_date=Counter(page_dates).most_common(1)[0][0],
+                           warnings=["No prior marks found in this PDF."])
 
     warnings: list[str] = []
     records: list[PriorMark] = []
@@ -165,12 +170,14 @@ def parse_prior_marks_sg_files(files: list[tuple[str, bytes]]) -> ParseResult:
     warnings: list[str] = []
     dates: list[date] = []
     seen: set[str] = set()
+    any_parsed = False
     for i, (name, data) in enumerate(files):
         try:
             res = parse_prior_marks_sg(data)
         except ParseError as exc:
             warnings.append(f"{name}: {exc} This file was skipped.")
             continue
+        any_parsed = True
         warnings += [w for w in res.warnings if not w.startswith("Print date not found")]
         if res.search_date:
             dates.append(res.search_date)
@@ -181,7 +188,7 @@ def parse_prior_marks_sg_files(files: list[tuple[str, bytes]]) -> ParseResult:
             seen.add(rec.app_no)
             rec.source = i
             records.append(rec)
-    if not records:
+    if not any_parsed:
         raise ParseError(" ".join(warnings) or "No PDF uploaded.")
     if not dates:
         warnings.append("Print date not found – please enter the search date manually.")

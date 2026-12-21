@@ -388,12 +388,14 @@ def parse_prior_marks(pdf_bytes: bytes) -> ParseResult:
             printed_by_page[i] = d
     printed = list(printed_by_page.values())
 
-    if not any(l.text == "Application number" for l in all_lines) and not any(
-        l.text.startswith("Application number") for l in all_lines
-    ):
+    if not any(l.text.startswith("Application number") for l in all_lines):
         if not "".join(l.text for l in all_lines).strip():
             raise ParseError("The PDF has no text layer (scanned?). Please upload the MyIPO printout PDF.")
-        raise ParseError("No 'Application number' found – this does not look like a MyIPO Prior Marks PDF.")
+        if not printed:
+            # no prior-mark record and no "Date Printed" footer either -> not a MyIPO printout at all
+            raise ParseError("No 'Application number' found – this does not look like a MyIPO Prior Marks PDF.")
+        # a genuine MyIPO printout (it has the "Date Printed" footer) with no prior marks for this search
+        warnings.append("No prior marks found in this PDF.")
 
     # Split into records at each "Application number" label
     chunks: list[list[Line]] = []
