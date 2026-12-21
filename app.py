@@ -82,9 +82,11 @@ def parse_classes(text: str) -> list[int]:
 
 
 def selection_df(selection: list[dict], records) -> pd.DataFrame:
-    df = pd.DataFrame(selection)
+    base_cols = ["include", "group", "app_no", "mark", "classes", "status", "flag"]
+    cols = base_cols + (["order"] if selection and "order" in selection[0] else [])  # order: SG only
+    df = pd.DataFrame(selection, columns=cols)  # explicit columns: pd.DataFrame([]) has none to insert into
     df.insert(1, "preview", [thumb_data_url(None if r.is_word_mark else r.image_png) for r in records])
-    order = ["order"] if "order" in df else []  # SG only
+    order = ["order"] if "order" in df else []
     return df[order + ["include", "preview", "group", "app_no", "mark", "classes", "status", "flag"]]
 
 
