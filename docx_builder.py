@@ -109,6 +109,18 @@ SG_SCOPE_TEXT = ("Please note that the above search is conducted on the database
                  "should any identical or confusingly similar marks have been inadvertently missed out during "
                  "the search.")
 
+# exact text of each run in the template's first-page letterhead (Malaysia) -> Singapore equivalent
+LETTERHEAD_REPLACEMENTS = {
+    "SG": {
+        "QUALITY ORACLE SDN. BHD.": "QUALITY ORACLE PTE. LTD.",
+        " (283792-H)": " (201828924Z)",
+        "Unit 23.3, 23rd Floor, Surian Tower,": "10, Anson Road,",
+        "No. 1, Jalan PJU 7/3, Mutiara Damansara,": "#10-11 International Plaza,",
+        "47810 Petaling Jaya, Selangor, Malaysia": "Singapore (079903)",
+        "Tel: 603-7725 3860/6860": "Tel: +65 8040 5869",
+    },
+}
+
 COMPANY_LINES = {
     "MY": ["Quality Oracle Sdn Bhd"],
     "SG": ["QUALITY ORACLE PTE. LTD. (201828924Z)", "10, Anson Road", "#10-11 International Plaza",
@@ -658,7 +670,18 @@ class Builder:
         for i, el in enumerate(self.body.iter(qn("wp:docPr")), start=1):
             el.set("id", str(i))
 
+    def letterhead(self):
+        """The template's first-page header text box is Quality Oracle Sdn Bhd (Malaysia); swap in the
+        Singapore entity's name/UEN/address/phone for SG reports. The logo image is unchanged."""
+        repl = LETTERHEAD_REPLACEMENTS.get(self.d.country)
+        if not repl:
+            return
+        for t in self.doc.sections[0].first_page_header._element.iter(qn("w:t")):
+            if t.text in repl:
+                t.text = repl[t.text]
+
     def build(self) -> bytes:
+        self.letterhead()
         self.letter_head()
         self.re_line()
         self.summary()
